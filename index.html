@@ -74,6 +74,9 @@ button{cursor:pointer;border:0;background:none}
 .l2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:1px}
 .l2 b{font-size:16.5px}
 .l2 .g{color:var(--ink2);font-size:14px;white-space:nowrap}
+.nums .price{margin-left:auto;color:var(--ink);font-weight:700;white-space:nowrap}
+.unit.won input{padding-right:36px;text-align:right}
+.grid td.price{text-align:right;white-space:nowrap}
 .nums{display:flex;gap:16px;margin-top:6px;font-size:14px;color:var(--ink2)}
 .nums b{color:var(--ink);font-size:15.5px;margin-left:3px}
 .st-out .nums .r b{color:var(--out)}
@@ -159,6 +162,16 @@ tr.st-warn .mini.r b{color:var(--warn)}
 .inline{display:flex;align-items:center;gap:8px;font-size:15px}
 .inline input{width:72px;height:42px;border:1px solid #cbd2d9;border-radius:10px;text-align:center;font-size:16px}
 .set-row .btn{height:44px;font-size:14.5px;width:100%;margin-top:8px}
+.set-row .btn.primary{height:48px}
+.lastbk{font-size:12.5px!important;color:var(--ink3)!important;margin-top:6px}
+.lastbk.old{color:var(--out)!important;font-weight:700}
+.impinfo{background:#f0f4f8;border-radius:10px;padding:12px 14px;font-size:14.5px;margin-bottom:14px}
+.impinfo b{color:var(--brand)}
+.impinfo small{display:block;color:var(--ink3);font-size:12.5px;margin-top:4px}
+.impopt{margin-bottom:12px}
+.impopt .btn{width:100%;height:50px}
+.impopt p{font-size:12.5px;color:var(--ink2);margin-top:5px;padding:0 4px}
+.btn.warnline{border:1px solid var(--out-line);color:var(--out)}
 
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:50;background:#1f2933;color:#fff;border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:14px;max-width:calc(100% - 28px);width:max-content;box-shadow:0 8px 20px rgba(0,0,0,.25);font-size:14px}
 .toast button{color:#5eead4;font-weight:700;white-space:nowrap;padding:4px 2px}
@@ -174,7 +187,6 @@ tr.st-warn .mini.r b{color:var(--warn)}
     <button id="settingsBtn" class="icon" type="button" aria-label="설정">⚙</button>
   </div>
 </header>
-<div id="modeBar" class="modebar hidden">체험 모드 — 이 기기에만 저장됩니다. 구글 시트를 연결하면 모든 기기에서 같은 재고를 볼 수 있습니다.</div>
 <button id="alertBar" class="alertbar hidden" type="button"></button>
 
 <div class="toolbar">
@@ -190,6 +202,7 @@ tr.st-warn .mini.r b{color:var(--warn)}
       <option value="name">이름순</option>
       <option value="gauge">굵기순</option>
       <option value="rolls">남은 롤 적은순</option>
+      <option value="price">가격순</option>
       <option value="recent">최근 수정순</option>
     </select>
   </div>
@@ -207,6 +220,9 @@ tr.st-warn .mini.r b{color:var(--warn)}
     <label class="fld"><span>스트링 굵기 (mm)</span>
       <div class="unit"><input name="gauge" inputmode="decimal" list="gaugeList" placeholder="예) 1.25" enterkeyhint="next"><em>mm</em></div>
       <small class="hint">숫자로 직접 입력하세요. 예) 1.18, 1.23, 1.305</small><small class="err" data-err="gauge"></small>
+    </label>
+    <label class="fld"><span>스트링 가격 (선택)</span>
+      <div class="unit won"><input name="price" inputmode="numeric" placeholder="예) 25,000" enterkeyhint="next"><em>원</em></div><small class="err" data-err="price"></small>
     </label>
     <div class="fld"><span>사용 중인 롤 수</span><div class="stepper"><button type="button" data-d="-1" aria-label="빼기">−</button><input name="inUse" type="number" inputmode="numeric" min="0" step="1"><button type="button" data-d="1" aria-label="더하기">+</button></div></div>
     <div class="fld"><span>남아있는 롤 재고</span><div class="stepper r"><button type="button" data-d="-1" aria-label="빼기">−</button><input name="rolls" type="number" inputmode="numeric" min="0" step="1"><button type="button" data-d="1" aria-label="더하기">+</button></div></div>
@@ -226,8 +242,26 @@ tr.st-warn .mini.r b{color:var(--warn)}
       <div class="inline">남은 롤 <input id="warnInput" type="number" inputmode="numeric" min="0" step="1"> 개 이하</div>
       <p style="margin-top:6px">0으로 두면 ‘주의’ 표시를 쓰지 않고, 0개일 때 ‘소진’만 표시합니다.</p>
     </div>
-    <div class="set-row"><b>백업</b><p>전체 재고를 엑셀에서 열 수 있는 CSV 파일로 내려받습니다.</p><button type="button" id="csvBtn" class="btn ghost">CSV로 내보내기</button></div>
+    <div class="set-row"><b>백업 · 복원</b>
+      <p>재고 전체를 CSV 파일로 휴대폰에 저장합니다. 엑셀에서도 열 수 있습니다.</p>
+      <button type="button" id="csvBtn" class="btn primary">CSV로 백업 (휴대폰에 저장)</button>
+      <p class="lastbk" id="lastBk"></p>
+      <button type="button" id="impBtn" class="btn ghost">CSV 불러오기 (복원)</button>
+      <input type="file" id="impFile" accept=".csv,text/csv,text/comma-separated-values,application/vnd.ms-excel" class="hidden">
+    </div>
     <div class="set-row" id="pinRow"><b>접속 PIN</b><p>PIN이 바뀌었거나 다시 입력해야 할 때 사용하세요.</p><button type="button" id="pinBtn" class="btn ghost">PIN 다시 입력</button></div>
+  </div>
+</div>
+
+<!-- 백업 불러오기 -->
+<div id="impWrap" class="overlay hidden">
+  <div class="sheet">
+    <div class="sheet-head"><h2>백업 불러오기</h2><button type="button" class="icon" data-close aria-label="닫기">✕</button></div>
+    <div class="impinfo" id="impInfo"></div>
+    <div class="impopt"><button type="button" id="impMerge" class="btn primary">합치기</button>
+      <p>같은 스트링(브랜드 · 이름 · 굵기)은 백업 파일의 수량으로 바꾸고, 목록에 없는 스트링은 새로 추가합니다.</p></div>
+    <div class="impopt"><button type="button" id="impReplace" class="btn warnline">전체 바꾸기</button>
+      <p>지금 목록을 모두 지우고 백업 파일 내용으로 바꿉니다. 휴대폰을 바꿨거나 데이터가 지워졌을 때 쓰세요.</p></div>
   </div>
 </div>
 
@@ -248,7 +282,7 @@ tr.st-warn .mini.r b{color:var(--warn)}
 const $ = s => document.querySelector(s);
 const API_URL = ((window.CONFIG && window.CONFIG.API_URL) || '').trim();
 const REMOTE = !!API_URL;
-const K = { items:'ss_items', cache:'ss_cache', warn:'ss_warn', pin:'ss_pin', sort:'ss_sort' };
+const K = { items:'ss_items', cache:'ss_cache', warn:'ss_warn', pin:'ss_pin', sort:'ss_sort', backup:'ss_backup' };
 const FIELD = { inUse:'사용 중 롤', rolls:'남은 롤', singles:'단품' };
 const ST = { out:'소진', warn:'주의', ok:'정상' };
 
@@ -258,11 +292,14 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const cnt = v => { const n = parseInt(v, 10); return isNaN(n) || n < 0 ? 0 : n; };
 const ko = (a, b) => String(a).localeCompare(String(b), 'ko', { sensitivity:'base' });
+// 가격: 숫자만 남겨 정수(원)로, 비어 있으면 ''
+const won = v => { const d = String(v == null ? '' : v).replace(/[^\d]/g, ''); return d === '' ? '' : parseInt(d, 10); };
+const wonText = v => v === '' || v == null ? '' : Number(v).toLocaleString('ko-KR');
 const gnum = g => { const n = parseFloat(g); return isNaN(n) ? 99 : n; };
 function norm(it){
   return { id:String(it.id), brand:String(it.brand || '').trim(), name:String(it.name || '').trim(),
     gauge:String(it.gauge == null ? '' : it.gauge).trim(), inUse:cnt(it.inUse), rolls:cnt(it.rolls),
-    singles:cnt(it.singles), memo:String(it.memo || ''), updatedAt:String(it.updatedAt || '') };
+    singles:cnt(it.singles), price:won(it.price), memo:String(it.memo || ''), updatedAt:String(it.updatedAt || '') };
 }
 
 let items = [];
@@ -344,6 +381,7 @@ function setUndo(id, before, kind){
 }
 function doUndo(){
   if (!undo) return;
+  if (undo.snapshot){ const snap = undo.snapshot; undo = null; replaceAll(snap); render(); toast('불러오기 전으로 되돌렸습니다'); return; }
   const { id, before } = undo; undo = null;
   if (before){ save(Object.assign({}, before)); queue(id, 'upsert', 0); }
   else { items = items.filter(x => x.id !== id); queue(id, 'delete', 0); }
@@ -391,6 +429,7 @@ function filtered(){
     name:(a, b) => ko(a.name, b.name) || base(a, b),
     gauge:(a, b) => gnum(a.gauge) - gnum(b.gauge) || base(a, b),
     rolls:(a, b) => a.rolls - b.rolls || base(a, b),
+    price:(a, b) => (a.price === '' ? 1e12 : a.price) - (b.price === '' ? 1e12 : b.price) || base(a, b),
     recent:(a, b) => ko(b.updatedAt, a.updatedAt)
   };
   return arr.sort(S[ui.sort] || S.status);
@@ -434,7 +473,7 @@ function cardsHTML(list){
       <button type="button" class="card-main" data-act="toggle">
         <div class="l1"><span>${esc(it.brand)}</span>${s !== 'ok' ? `<span class="pill ${s}">${ST[s]}</span>` : ''}</div>
         <div class="l2"><b>${esc(it.name)}</b><span class="g">${esc(it.gauge)}mm</span></div>
-        <div class="nums"><span>사용 중<b>${it.inUse}</b></span><span class="r">남은 롤<b>${it.rolls}</b></span><span>단품<b>${it.singles}</b></span></div>
+        <div class="nums"><span>사용 중<b>${it.inUse}</b></span><span class="r">남은 롤<b>${it.rolls}</b></span><span>단품<b>${it.singles}</b></span>${it.price !== '' ? `<span class="price">${wonText(it.price)}원</span>` : ''}</div>
         ${it.memo ? `<div class="memo">${esc(it.memo)}</div>` : ''}
       </button>`;
     if (open){
@@ -451,13 +490,14 @@ function cardsHTML(list){
 }
 
 function tableHTML(list){
-  const cols = [['brand','브랜드',''],['name','스트링 이름',''],['gauge','굵기 (mm)','c'],[null,'사용 중 롤','c'],['rolls','남은 롤','c'],[null,'단품','c'],['status','상태','c'],[null,'','']];
+  const cols = [['brand','브랜드',''],['name','스트링 이름',''],['gauge','굵기 (mm)','c'],['price','가격 (원)','c'],[null,'사용 중 롤','c'],['rolls','남은 롤','c'],[null,'단품','c'],['status','상태','c'],[null,'','']];
   const mini = (it, f) => `<span class="mini${f === 'rolls' ? ' r' : ''}"><button type="button" data-act="bump" data-f="${f}" data-d="-1" aria-label="${FIELD[f]} 빼기">−</button><b>${it[f]}</b><button type="button" data-act="bump" data-f="${f}" data-d="1" aria-label="${FIELD[f]} 더하기">+</button></span>`;
   return `<table class="grid"><thead><tr>${cols.map(([k, l, c]) => `<th class="${c}${k && k === ui.sort ? ' sorted' : ''}"${k ? ` data-sort="${k}"` : ''}>${l}</th>`).join('')}</tr></thead><tbody>` +
     list.map(it => { const s = status(it); return `<tr class="st-${s}" data-id="${esc(it.id)}">
       <td>${esc(it.brand)}</td>
       <td><b>${esc(it.name)}</b>${it.memo ? `<div class="memo">${esc(it.memo)}</div>` : ''}</td>
       <td class="c">${esc(it.gauge)}</td>
+      <td class="price">${it.price !== '' ? wonText(it.price) : '<span style="color:#cbd2d9">—</span>'}</td>
       <td class="c">${mini(it, 'inUse')}</td><td class="c">${mini(it, 'rolls')}</td><td class="c">${mini(it, 'singles')}</td>
       <td class="c"><span class="pill ${s}">${ST[s]}</span></td>
       <td class="tact"><button type="button" class="btn-roll" data-act="roll"${it.rolls ? '' : ' disabled'}>롤 개봉</button><button type="button" class="btn-edit" data-act="edit">수정</button></td>
@@ -472,8 +512,9 @@ function openForm(id){
   editing = it ? it.id : null;
   $('#formTitle').textContent = it ? '스트링 수정' : '스트링 추가';
   $('#delBtn').classList.toggle('hidden', !it);
-  const v = it || { brand: ui.brand || '', name:'', gauge:'', inUse:0, rolls:0, singles:0, memo:'' };
+  const v = it || { brand: ui.brand || '', name:'', gauge:'', inUse:0, rolls:0, singles:0, price:'', memo:'' };
   ['brand', 'name', 'gauge', 'inUse', 'rolls', 'singles', 'memo'].forEach(k => form.elements[k].value = v[k]);
+  form.elements.price.value = wonText(v.price);
   form.querySelectorAll('.err').forEach(e => e.textContent = ''); form.querySelectorAll('.bad').forEach(e => e.classList.remove('bad'));
   zeroMark(); show('#formWrap');
   if (!it) setTimeout(() => form.elements[ui.brand ? 'name' : 'brand'].focus(), 60);
@@ -488,6 +529,7 @@ form.addEventListener('click', e => {
   inp.value = Math.max(0, cnt(inp.value) + parseInt(b.dataset.d, 10)); zeroMark();
 });
 form.elements.rolls.addEventListener('input', zeroMark);
+form.elements.price.addEventListener('input', e => { const el = e.target, d = el.value.replace(/[^\d]/g, '').replace(/^0+(?=\d)/, '').slice(0, 9); el.value = d ? Number(d).toLocaleString('ko-KR') : ''; });
 form.addEventListener('input', e => { if (e.target.classList.contains('bad')){ e.target.classList.remove('bad'); const er = form.querySelector(`[data-err="${e.target.name}"]`); if (er) er.textContent = ''; } });
 form.addEventListener('submit', e => {
   e.preventDefault();
@@ -504,7 +546,7 @@ form.addEventListener('submit', e => {
   const dup = items.find(x => x.id !== editing && ko(x.brand, brand) === 0 && ko(x.name, name) === 0 && parseFloat(x.gauge) === parseFloat(gauge));
   if (dup && !confirm(`이미 등록된 스트링입니다.\n${dup.brand} ${dup.name} ${dup.gauge}mm\n\n그래도 따로 저장할까요?`)) return;
   const before = editing ? Object.assign({}, items.find(x => x.id === editing)) : null;
-  const it = norm({ id: editing || uid(), brand, name, gauge, inUse: f.inUse.value, rolls: f.rolls.value, singles: f.singles.value, memo: f.memo.value.trim() });
+  const it = norm({ id: editing || uid(), brand, name, gauge, inUse: f.inUse.value, rolls: f.rolls.value, singles: f.singles.value, price: f.price.value, memo: f.memo.value.trim() });
   save(it); queue(it.id, 'upsert', 0); setUndo(it.id, before, 'form');
   hide('#formWrap'); expanded = desktop.matches ? null : it.id; render();
   toast(before ? '수정했습니다' : `${it.name} ${it.gauge}mm 추가했습니다`, '되돌리기', doUndo);
@@ -555,22 +597,159 @@ $('#refreshBtn').addEventListener('click', () => { if (pending.size || inflight)
 $('#syncBtn').addEventListener('click', () => { if (failed.size) retryFailed(); });
 $('#settingsBtn').addEventListener('click', () => {
   $('#warnInput').value = warn;
-  $('#connInfo').textContent = REMOTE ? '구글 시트에 연결되어 있습니다. 모든 기기에서 같은 재고가 보입니다.' : '체험 모드 — 이 기기의 브라우저에만 저장됩니다. config.js에 구글 시트 주소를 넣으면 연결됩니다.';
+  $('#connInfo').textContent = REMOTE ? '구글 시트에 연결되어 있습니다. 모든 기기에서 같은 재고가 보입니다.' : '이 기기의 브라우저에 저장됩니다. 브라우저 기록·데이터를 지우면 재고도 함께 지워지니, 가끔 CSV로 백업해 두세요.';
   $('#pinRow').classList.toggle('hidden', !REMOTE);
+  lastBkUI();
   show('#setWrap');
 });
 $('#warnInput').addEventListener('input', e => { warn = cnt(e.target.value); lsSet(K.warn, warn); render(); });
 $('#pinBtn').addEventListener('click', () => { hide('#setWrap'); lsSet(K.pin, ''); askPin(); });
-$('#csvBtn').addEventListener('click', () => {
-  const head = ['브랜드', '스트링 이름', '굵기(mm)', '사용 중 롤', '남은 롤', '단품', '상태', '메모', '수정 시각'];
+/* ---------- 백업 (CSV 저장) ---------- */
+const pad = n => String(n).padStart(2, '0');
+const stamp = (d, sep) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}${sep}${pad(d.getHours())}${sep === '_' ? '' : ':'}${pad(d.getMinutes())}`;
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function buildCSV(){
+  const head = ['브랜드', '스트링 이름', '굵기(mm)', '가격(원)', '사용 중 롤', '남은 롤', '단품', '상태', '메모', '수정 시각'];
   const q = v => `"${String(v).replace(/"/g, '""')}"`;
   const rows = items.slice().sort((a, b) => ko(a.brand, b.brand) || ko(a.name, b.name) || gnum(a.gauge) - gnum(b.gauge));
-  const csv = [head].concat(rows.map(it => [it.brand, it.name, `="${it.gauge}"`, it.inUse, it.rolls, it.singles, ST[status(it)], it.memo, it.updatedAt.replace('T', ' ').slice(0, 16)]))
-    .map(r => r.map((v, i) => i === 2 && r !== head ? v : q(v)).join(',')).join('\r\n');
+  const lines = [head.map(q).join(',')].concat(rows.map(it => [
+    q(it.brand), q(it.name), `="${it.gauge}"`, it.price, it.inUse, it.rolls, it.singles, q(ST[status(it)]), q(it.memo),
+    q(it.updatedAt ? stamp(new Date(it.updatedAt), ' ') : '')].join(',')));
+  return '﻿' + lines.join('\r\n');
+}
+function markBackup(){ lsSet(K.backup, Date.now()); lastBkUI(); }
+function lastBkUI(){
+  const t = lsGet(K.backup, 0), el = $('#lastBk');
+  if (!t){ el.textContent = '아직 백업한 적이 없습니다'; el.classList.toggle('old', items.length > 0); return; }
+  const days = Math.floor((Date.now() - t) / 864e5);
+  el.textContent = `마지막 백업 ${stamp(new Date(t), ' ')}` + (days ? ` (${days}일 전)` : ' (오늘)');
+  el.classList.toggle('old', days >= 7);
+}
+async function backup(){
+  if (!items.length){ toast('백업할 재고가 없습니다'); return; }
+  const name = `스트링재고_백업_${stamp(new Date(), '_')}.csv`;
+  const csv = buildCSV();
+  // 아이폰: 공유 화면 → '파일에 저장'으로 휴대폰에 저장
+  if (isIOS && navigator.canShare){
+    try{
+      const file = new File([csv], name, { type:'text/csv' });
+      if (navigator.canShare({ files:[file] })){
+        await navigator.share({ files:[file], title:'스트링 재고 백업' });
+        markBackup(); toast('백업 완료 — ‘파일’ 앱에서 확인할 수 있습니다'); return;
+      }
+    }catch(e){ if (e && e.name === 'AbortError'){ toast('백업을 취소했습니다'); return; } }
+  }
+  // 안드로이드 · PC: '다운로드' 폴더에 저장
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type:'text/csv;charset=utf-8' }));
-  a.download = `스트링재고_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  a.href = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  markBackup(); toast(isIOS ? '백업 파일을 저장했습니다 — ‘파일’ 앱 > 다운로드' : `‘다운로드’ 폴더에 저장했습니다 · ${name}`);
+}
+$('#csvBtn').addEventListener('click', backup);
+
+/* ---------- 복원 (CSV 불러오기) ---------- */
+function parseCSV(text){
+  text = text.replace(/^﻿/, '');
+  const delim = (text.split(/\r?\n/)[0].match(/\t/g) || []).length > (text.split(/\r?\n/)[0].match(/,/g) || []).length ? '\t'
+    : ((text.split(/\r?\n/)[0].match(/;/g) || []).length > (text.split(/\r?\n/)[0].match(/,/g) || []).length ? ';' : ',');
+  const rows = []; let row = [], f = '', inq = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (inq){
+      if (c === '"'){ if (text[i + 1] === '"'){ f += '"'; i++; } else inq = false; }
+      else f += c;
+    } else if (c === '"') inq = true;
+    else if (c === delim){ row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r'){ if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f !== '' || row.length){ row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(v => String(v).trim() !== ''));
+}
+const HEADS = {
+  brand:['브랜드', 'brand'], name:['스트링이름', '이름', '스트링', 'name'], gauge:['굵기(mm)', '굵기', '굵기mm', 'gauge'],
+  inUse:['사용중롤', '사용중인롤수', '사용중인롤', '사용중', 'inuse'], rolls:['남은롤', '남아있는롤재고', '롤재고', 'rolls'],
+  singles:['단품', '단품재고', 'singles'], price:['가격(원)', '가격', '스트링가격', '가격원', 'price'], memo:['메모', 'memo']
+};
+const hkey = h => String(h).replace(/[\s·]/g, '').toLowerCase();
+const cellVal = v => String(v == null ? '' : v).trim().replace(/^="?|"$/g, '').trim();
+function readBackup(text){
+  const rows = parseCSV(text);
+  if (rows.length < 1) throw new Error('빈 파일입니다');
+  const head = rows[0].map(hkey), col = {};
+  for (const k in HEADS){ const i = head.findIndex(h => HEADS[k].map(hkey).includes(h)); if (i >= 0) col[k] = i; }
+  if (col.brand == null || col.name == null || col.gauge == null) throw new Error('스트링 재고 백업 파일이 아닙니다 (브랜드 · 스트링 이름 · 굵기 열이 필요합니다)');
+  const out = [], seen = new Set(); let skipped = 0;
+  rows.slice(1).forEach(r => {
+    const g = k => col[k] == null ? '' : cellVal(r[col[k]]);
+    const brand = g('brand'), name = g('name');
+    let gauge = cleanGauge(g('gauge'));
+    if (/^\d+\.\d$/.test(gauge)) gauge += '0'; // 엑셀에서 1.20 → 1.2 로 바뀐 경우 복구
+    const n = parseFloat(gauge);
+    if (!brand || !name || !/^\d*\.?\d+$/.test(gauge) || n < 0.5 || n > 2.5){ skipped++; return; }
+    const key = keyOf({ brand, name, gauge });
+    if (seen.has(key)){ skipped++; return; }
+    seen.add(key);
+    out.push({ brand, name, gauge, inUse:cnt(g('inUse')), rolls:cnt(g('rolls')), singles:cnt(g('singles')), price:won(g('price')), memo:g('memo') });
+  });
+  return { list: out, skipped };
+}
+function keyOf(it){ return `${String(it.brand).trim().toLowerCase()}|${String(it.name).trim().toLowerCase()}|${parseFloat(it.gauge)}`; }
+function decode(buf){
+  try{ return new TextDecoder('utf-8', { fatal:true }).decode(buf); }
+  catch(e){ try{ return new TextDecoder('euc-kr').decode(buf); }catch(e2){ return new TextDecoder().decode(buf); } }
+}
+function replaceAll(next){
+  const nextIds = new Set(next.map(x => x.id));
+  items.forEach(x => { if (!nextIds.has(x.id)) queue(x.id, 'delete', 0); });
+  items = next.map(x => Object.assign({}, x));
+  if (REMOTE) items.forEach(x => queue(x.id, 'upsert', 0));
+  else lsSet(K.items, items);
+  expanded = null;
+}
+let imported = null;
+$('#impBtn').addEventListener('click', () => { $('#impFile').value = ''; $('#impFile').click(); });
+$('#impFile').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  try{
+    imported = readBackup(decode(await file.arrayBuffer()));
+    if (!imported.list.length) throw new Error('불러올 수 있는 스트링이 없습니다');
+  }catch(err){ imported = null; toast(err.message || '파일을 읽지 못했습니다'); return; }
+  const cur = new Map(items.map(x => [keyOf(x), x]));
+  const same = imported.list.filter(x => cur.has(keyOf(x))).length;
+  $('#impInfo').innerHTML = `<b>${esc(file.name)}</b><br>스트링 <b>${imported.list.length}종</b>을 찾았습니다.` +
+    `<small>지금 목록 ${items.length}종 중 같은 스트링 ${same}종 · 새 스트링 ${imported.list.length - same}종` +
+    (imported.skipped ? ` · 읽을 수 없어 건너뛴 줄 ${imported.skipped}개` : '') + '</small>';
+  $('#impReplace').classList.toggle('hidden', !items.length);
+  hide('#setWrap'); show('#impWrap');
+});
+function doImport(mode){
+  if (!imported) return;
+  const snapshot = items.map(x => Object.assign({}, x));
+  const now = new Date().toISOString();
+  let next;
+  if (mode === 'replace' || !items.length){
+    next = imported.list.map(x => norm(Object.assign({ id: uid(), updatedAt: now }, x)));
+  } else {
+    next = items.map(x => Object.assign({}, x));
+    const idx = new Map(next.map((x, i) => [keyOf(x), i]));
+    imported.list.forEach(x => {
+      const i = idx.get(keyOf(x));
+      if (i != null) next[i] = norm(Object.assign({}, next[i], { inUse:x.inUse, rolls:x.rolls, singles:x.singles, price: x.price !== '' ? x.price : next[i].price, memo: x.memo || next[i].memo, updatedAt: now }));
+      else next.push(norm(Object.assign({ id: uid(), updatedAt: now }, x)));
+    });
+  }
+  const n = imported.list.length; imported = null;
+  replaceAll(next);
+  undo = { snapshot, kind:'import', t: Date.now() };
+  hide('#impWrap'); ui.f = 'all'; ui.brand = ''; render();
+  toast(`${n}종을 불러왔습니다`, '되돌리기', doUndo);
+}
+$('#impMerge').addEventListener('click', () => doImport('merge'));
+$('#impReplace').addEventListener('click', () => {
+  if (!confirm(`지금 목록 ${items.length}종을 모두 지우고 백업 파일 내용으로 바꿀까요?`)) return;
+  doImport('replace');
 });
 desktop.addEventListener ? desktop.addEventListener('change', render) : desktop.addListener(render);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAll(); else if (REMOTE) load(); });
@@ -578,11 +757,14 @@ window.addEventListener('pagehide', flushAll);
 window.addEventListener('beforeunload', e => { if (REMOTE && (pending.size || inflight)){ flushAll(); e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- 시작 ---------- */
-$('#modeBar').classList.toggle('hidden', REMOTE);
 if (REMOTE){ const c = lsGet(K.cache, null); if (Array.isArray(c)) items = c.map(norm); }
 else items = lsGet(K.items, []).map(norm);
 syncUI(); render();
 if (REMOTE) load();
+(function(){
+  const t = lsGet(K.backup, 0);
+  if (items.length && (!t || Date.now() - t > 7 * 864e5)) setTimeout(() => toast(t ? '마지막 백업 후 7일이 지났습니다' : '아직 백업한 적이 없습니다', '지금 백업', backup), 800);
+})();
 })();
 </script>
 </body>
