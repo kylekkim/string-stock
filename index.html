@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>스트링 재고</title>
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="스트링 재고">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<script src="config.js"></script>
+<style>
+:root{
+  --brand:#0f766e; --brand-d:#115e59; --brand-l:#ccfbf1;
+  --ink:#1f2933; --ink2:#52606d; --ink3:#7b8794; --line:#e4e7eb; --bg:#f4f6f8;
+  --out:#dc2626; --out-bg:#fef2f2; --out-line:#f87171;
+  --warn:#b45309; --warn-bg:#fffbeb; --warn-line:#f59e0b;
+  --ok:#166534; --ok-bg:#dcfce7;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg)}
+body{font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR','Noto Sans CJK KR',sans-serif;color:var(--ink);font-size:15px;line-height:1.45;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.hidden{display:none!important}
+
+/* app bar */
+.appbar{position:sticky;top:0;z-index:20;background:var(--brand);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.appbar h1{font-size:18px;font-weight:700}
+.appbar .title{display:flex;align-items:baseline;gap:8px}
+.appbar #count{font-size:13px;opacity:.85}
+.appbar .actions{display:flex;align-items:center;gap:4px}
+.icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px}
+.appbar .icon:active{background:rgba(255,255,255,.15)}
+.sync{display:flex;align-items:center;gap:6px;font-size:12px;padding:6px 10px;border-radius:20px;background:rgba(255,255,255,.12)}
+.sync .dot{width:8px;height:8px;border-radius:50%;background:#5eead4}
+.sync.busy .dot{background:#fde68a;animation:pulse 1s infinite}
+.sync.fail{background:#fee2e2;color:var(--out);font-weight:700}
+.sync.fail .dot{background:var(--out)}
+.sync.local .dot{background:#cbd2d9}
+@keyframes pulse{50%{opacity:.3}}
+
+.modebar{background:#fff7ed;color:#9a3412;font-size:12.5px;padding:8px 14px;border-bottom:1px solid #fed7aa}
+.alertbar{background:#fee2e2;color:#b91c1c;font-weight:700;font-size:14px;padding:10px 14px;border-bottom:1px solid #fca5a5;display:flex;align-items:center;gap:8px;width:100%;text-align:left}
+.alertbar span{font-weight:400;color:#991b1b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.alertbar em{font-style:normal;font-size:12px;white-space:nowrap;text-decoration:underline}
+
+/* toolbar */
+.toolbar{padding:12px 14px 4px;max-width:1200px;margin:0 auto}
+.toolbar input[type=search]{width:100%;height:42px;border:1px solid #d9e2ec;border-radius:12px;padding:0 14px;background:#fff;outline:none}
+.toolbar input[type=search]:focus{border-color:var(--brand)}
+.chips{display:flex;gap:6px;margin-top:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button,.chips select{flex:none;height:34px;border:1px solid #cbd2d9;border-radius:17px;padding:0 13px;background:#fff;font-size:13.5px;white-space:nowrap}
+.chips select{padding:0 8px;max-width:150px}
+.chips button b{font-weight:700;margin-left:2px}
+.chips button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.chips button[data-f=out] b{color:var(--out)}
+.chips button[data-f=out].on b,.chips button[data-f=warn].on b{color:#fff}
+.chips button[data-f=warn] b{color:var(--warn)}
+
+/* cards (mobile) */
+#list{max-width:1200px;margin:0 auto;padding:6px 14px}
+.cards{display:grid;gap:10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.card.st-out{border-color:var(--out-line);background:var(--out-bg);border-left:5px solid #ef4444}
+.card.st-warn{border-left:5px solid var(--warn-line)}
+.card.open{box-shadow:0 0 0 2px var(--brand)}
+.card-main{padding:12px 14px;width:100%;text-align:left;display:block}
+.l1{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--ink3)}
+.l2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:1px}
+.l2 b{font-size:16.5px}
+.l2 .g{color:var(--ink2);font-size:14px;white-space:nowrap}
+.nums{display:flex;gap:16px;margin-top:6px;font-size:14px;color:var(--ink2)}
+.nums b{color:var(--ink);font-size:15.5px;margin-left:3px}
+.st-out .nums .r b{color:var(--out)}
+.st-warn .nums .r b{color:var(--warn)}
+.memo{font-size:12.5px;color:var(--ink3);margin-top:4px}
+.pill{display:inline-block;border-radius:10px;padding:1px 9px;font-size:12px;font-weight:700}
+.pill.out{background:#fee2e2;color:var(--out)}
+.pill.warn{background:#fef3c7;color:#92400e}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+
+.quick{border-top:1px dashed #cbd2d9;padding:8px 14px 12px;background:#fff}
+.qrow{display:flex;justify-content:space-between;align-items:center;padding:5px 0}
+.qrow > span{font-size:14.5px;color:var(--ink2)}
+.ctl{display:flex;align-items:center;gap:6px}
+.ctl button{width:44px;height:40px;border-radius:10px;background:#eef2f6;font-size:22px;font-weight:700;line-height:1}
+.ctl button:active{background:#d9e2ec}
+.ctl b{min-width:36px;text-align:center;font-size:18px}
+.qrow.r .ctl b.zero{color:var(--out)}
+.qbtns{display:flex;gap:8px;margin-top:8px}
+.qbtns button{flex:1;height:42px;border-radius:10px;font-weight:700;font-size:14px}
+.btn-roll{background:var(--brand-l);color:var(--brand-d)}
+.btn-roll:disabled{background:#f0f4f8;color:#9aa5b1}
+.btn-edit{border:1px solid var(--brand)!important;color:var(--brand)}
+
+/* table (desktop) */
+.grid{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;border:1px solid var(--line);font-size:14.5px}
+.grid th{background:#f0f4f8;text-align:left;padding:10px 12px;font-weight:700;border-bottom:2px solid #cbd2d9;white-space:nowrap;cursor:pointer;user-select:none}
+.grid th.c,.grid td.c{text-align:center}
+.grid th.sorted::after{content:' ▾';color:var(--brand)}
+.grid td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.grid tr.st-out td{background:var(--out-bg)}
+.grid tr.st-out td:first-child{box-shadow:inset 4px 0 0 #ef4444}
+.grid tr.st-warn td:first-child{box-shadow:inset 4px 0 0 var(--warn-line)}
+.grid tr:hover td{background:#f8fafc}
+.grid tr.st-out:hover td{background:#fee2e2}
+.grid .memo{margin:0}
+.mini{display:inline-flex;align-items:center;gap:4px}
+.mini button{width:28px;height:28px;border-radius:7px;background:#eef2f6;font-weight:700;font-size:16px}
+.mini button:hover{background:#d9e2ec}
+.mini b{min-width:26px;text-align:center}
+tr.st-out .mini.r b{color:var(--out)}
+tr.st-warn .mini.r b{color:var(--warn)}
+.tact{white-space:nowrap;text-align:right}
+.tact button{height:30px;padding:0 10px;border-radius:7px;font-size:13px;font-weight:700;margin-left:4px}
+
+.empty{text-align:center;color:var(--ink3);padding:56px 20px;font-size:14.5px}
+.empty b{display:block;color:var(--ink2);font-size:16px;margin-bottom:4px}
+
+.fab{position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;background:var(--brand);color:#fff;font-size:32px;line-height:1;box-shadow:0 6px 16px rgba(15,118,110,.4);z-index:15}
+.fab:active{transform:scale(.95)}
+
+/* sheet / modal */
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow-y:auto;animation:up .18s ease-out}
+@media(min-width:600px){.overlay{align-items:center}.sheet{border-radius:18px}}
+@keyframes up{from{transform:translateY(30px);opacity:.6}}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sheet-head h2{font-size:18px}
+.fld{display:block;margin-bottom:12px}
+.fld > span{display:block;font-size:13px;color:var(--ink2);margin-bottom:5px;font-weight:600}
+.fld input{width:100%;height:46px;border:1px solid #cbd2d9;border-radius:10px;padding:0 12px;font-size:16px;background:#fff;outline:none}
+.fld input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(15,118,110,.15)}
+.fld input.bad{border-color:var(--out)}
+.unit{position:relative}
+.unit em{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--ink3)}
+.unit input{padding-right:44px}
+.hint{display:block;font-size:12px;color:var(--ink3);margin-top:4px}
+.err{display:block;font-size:12.5px;color:var(--out);margin-top:4px}
+.sgrid{display:grid;grid-template-columns:1fr;gap:0}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:52px;height:46px;border-radius:10px;background:#eef2f6;font-size:24px;font-weight:700;flex:none}
+.stepper input{text-align:center;font-size:18px;font-weight:700}
+.stepper.r.zero input{color:var(--out);border-color:var(--out-line)}
+.btns{display:flex;gap:10px;margin-top:16px}
+.btn{flex:1;height:50px;border-radius:12px;font-weight:700;font-size:16px}
+.btn.primary{background:var(--brand);color:#fff}
+.btn.danger{flex:0 0 96px;border:1px solid var(--out-line);color:var(--out)}
+.btn.ghost{border:1px solid #cbd2d9}
+.set-row{padding:12px 0;border-bottom:1px solid var(--line)}
+.set-row:last-child{border:0}
+.set-row b{display:block;margin-bottom:6px}
+.set-row p{font-size:13px;color:var(--ink2)}
+.inline{display:flex;align-items:center;gap:8px;font-size:15px}
+.inline input{width:72px;height:42px;border:1px solid #cbd2d9;border-radius:10px;text-align:center;font-size:16px}
+.set-row .btn{height:44px;font-size:14.5px;width:100%;margin-top:8px}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:50;background:#1f2933;color:#fff;border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:14px;max-width:calc(100% - 28px);width:max-content;box-shadow:0 8px 20px rgba(0,0,0,.25);font-size:14px}
+.toast button{color:#5eead4;font-weight:700;white-space:nowrap;padding:4px 2px}
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <div class="title"><h1>스트링 재고</h1><span id="count"></span></div>
+  <div class="actions">
+    <button id="syncBtn" class="sync" type="button"><span class="dot"></span><span id="syncText"></span></button>
+    <button id="refreshBtn" class="icon" type="button" aria-label="새로고침">⟳</button>
+    <button id="settingsBtn" class="icon" type="button" aria-label="설정">⚙</button>
+  </div>
+</header>
+<div id="modeBar" class="modebar hidden">체험 모드 — 이 기기에만 저장됩니다. 구글 시트를 연결하면 모든 기기에서 같은 재고를 볼 수 있습니다.</div>
+<button id="alertBar" class="alertbar hidden" type="button"></button>
+
+<div class="toolbar">
+  <input id="q" type="search" placeholder="🔍 브랜드 · 스트링 이름 · 굵기 검색" autocomplete="off">
+  <div class="chips">
+    <button type="button" data-f="all" class="on">전체 <b id="cAll"></b></button>
+    <button type="button" data-f="out">소진 <b id="cOut"></b></button>
+    <button type="button" data-f="warn">주의 <b id="cWarn"></b></button>
+    <select id="brandSel" aria-label="브랜드"></select>
+    <select id="sortSel" aria-label="정렬">
+      <option value="status">상태순</option>
+      <option value="brand">브랜드순</option>
+      <option value="name">이름순</option>
+      <option value="gauge">굵기순</option>
+      <option value="rolls">남은 롤 적은순</option>
+      <option value="recent">최근 수정순</option>
+    </select>
+  </div>
+</div>
+
+<main id="list"></main>
+<button id="fab" class="fab" type="button" aria-label="스트링 추가">+</button>
+
+<!-- 입력 · 수정 -->
+<div id="formWrap" class="overlay hidden">
+  <form id="form" class="sheet" novalidate autocomplete="off">
+    <div class="sheet-head"><h2 id="formTitle">스트링 추가</h2><button type="button" class="icon" data-close aria-label="닫기">✕</button></div>
+    <label class="fld"><span>브랜드</span><input name="brand" list="brandList" placeholder="예) Luxilon" enterkeyhint="next"><small class="err" data-err="brand"></small></label>
+    <label class="fld"><span>스트링 이름</span><input name="name" list="nameList" placeholder="예) ALU Power" enterkeyhint="next"><small class="err" data-err="name"></small></label>
+    <label class="fld"><span>스트링 굵기 (mm)</span>
+      <div class="unit"><input name="gauge" inputmode="decimal" list="gaugeList" placeholder="예) 1.25" enterkeyhint="next"><em>mm</em></div>
+      <small class="hint">숫자로 직접 입력하세요. 예) 1.18, 1.23, 1.305</small><small class="err" data-err="gauge"></small>
+    </label>
+    <div class="fld"><span>사용 중인 롤 수</span><div class="stepper"><button type="button" data-d="-1" aria-label="빼기">−</button><input name="inUse" type="number" inputmode="numeric" min="0" step="1"><button type="button" data-d="1" aria-label="더하기">+</button></div></div>
+    <div class="fld"><span>남아있는 롤 재고</span><div class="stepper r"><button type="button" data-d="-1" aria-label="빼기">−</button><input name="rolls" type="number" inputmode="numeric" min="0" step="1"><button type="button" data-d="1" aria-label="더하기">+</button></div></div>
+    <div class="fld"><span>단품 재고</span><div class="stepper"><button type="button" data-d="-1" aria-label="빼기">−</button><input name="singles" type="number" inputmode="numeric" min="0" step="1"><button type="button" data-d="1" aria-label="더하기">+</button></div></div>
+    <label class="fld"><span>메모 (선택)</span><input name="memo" placeholder="예) 블랙 색상, 구매처" enterkeyhint="done"></label>
+    <div class="btns"><button type="button" id="delBtn" class="btn danger">삭제</button><button type="submit" class="btn primary">저장</button></div>
+  </form>
+</div>
+<datalist id="brandList"></datalist><datalist id="nameList"></datalist><datalist id="gaugeList"></datalist>
+
+<!-- 설정 -->
+<div id="setWrap" class="overlay hidden">
+  <div class="sheet">
+    <div class="sheet-head"><h2>설정</h2><button type="button" class="icon" data-close aria-label="닫기">✕</button></div>
+    <div class="set-row"><b>연결 상태</b><p id="connInfo"></p></div>
+    <div class="set-row"><b>‘주의’ 표시 기준</b>
+      <div class="inline">남은 롤 <input id="warnInput" type="number" inputmode="numeric" min="0" step="1"> 개 이하</div>
+      <p style="margin-top:6px">0으로 두면 ‘주의’ 표시를 쓰지 않고, 0개일 때 ‘소진’만 표시합니다.</p>
+    </div>
+    <div class="set-row"><b>백업</b><p>전체 재고를 엑셀에서 열 수 있는 CSV 파일로 내려받습니다.</p><button type="button" id="csvBtn" class="btn ghost">CSV로 내보내기</button></div>
+    <div class="set-row" id="pinRow"><b>접속 PIN</b><p>PIN이 바뀌었거나 다시 입력해야 할 때 사용하세요.</p><button type="button" id="pinBtn" class="btn ghost">PIN 다시 입력</button></div>
+  </div>
+</div>
+
+<!-- PIN -->
+<div id="pinWrap" class="overlay hidden">
+  <form id="pinForm" class="sheet" novalidate>
+    <div class="sheet-head"><h2>PIN 입력</h2></div>
+    <label class="fld"><span>재고 관리 PIN</span><input id="pinInput" type="password" inputmode="numeric" autocomplete="current-password"><small class="err" id="pinErr"></small></label>
+    <div class="btns"><button type="submit" class="btn primary">확인</button></div>
+  </form>
+</div>
+
+<div id="toast" class="toast hidden"><span id="toastMsg"></span><button id="toastBtn" type="button"></button></div>
+
+<script>
+(function(){
+'use strict';
+const $ = s => document.querySelector(s);
+const API_URL = ((window.CONFIG && window.CONFIG.API_URL) || '').trim();
+const REMOTE = !!API_URL;
+const K = { items:'ss_items', cache:'ss_cache', warn:'ss_warn', pin:'ss_pin', sort:'ss_sort' };
+const FIELD = { inUse:'사용 중 롤', rolls:'남은 롤', singles:'단품' };
+const ST = { out:'소진', warn:'주의', ok:'정상' };
+
+function lsGet(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const cnt = v => { const n = parseInt(v, 10); return isNaN(n) || n < 0 ? 0 : n; };
+const ko = (a, b) => String(a).localeCompare(String(b), 'ko', { sensitivity:'base' });
+const gnum = g => { const n = parseFloat(g); return isNaN(n) ? 99 : n; };
+function norm(it){
+  return { id:String(it.id), brand:String(it.brand || '').trim(), name:String(it.name || '').trim(),
+    gauge:String(it.gauge == null ? '' : it.gauge).trim(), inUse:cnt(it.inUse), rolls:cnt(it.rolls),
+    singles:cnt(it.singles), memo:String(it.memo || ''), updatedAt:String(it.updatedAt || '') };
+}
+
+let items = [];
+let warn = cnt(lsGet(K.warn, 1));
+const ui = { f:'all', brand:'', q:'', sort: lsGet(K.sort, 'status') };
+let expanded = null, loading = false;
+const desktop = window.matchMedia('(min-width: 900px)');
+
+function status(it){ if (it.rolls <= 0) return 'out'; if (warn > 0 && it.rolls <= warn) return 'warn'; return 'ok'; }
+
+/* ---------- 저장소 ---------- */
+const store = {
+  async list(){
+    if (!REMOTE) return lsGet(K.items, []);
+    const r = await fetch(API_URL + '?action=list&pin=' + encodeURIComponent(lsGet(K.pin, '')) + '&t=' + Date.now());
+    const j = await r.json(); if (!j.ok) throw j; return j.items || [];
+  },
+  async post(body){
+    if (!REMOTE){ lsSet(K.items, items); return { ok:true }; }
+    const r = await fetch(API_URL, { method:'POST', keepalive:true, headers:{ 'Content-Type':'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({}, body, { pin: lsGet(K.pin, '') })) });
+    const j = await r.json(); if (!j.ok) throw j; return j;
+  }
+};
+function cache(){ if (REMOTE) lsSet(K.cache, items); }
+
+/* 변경사항 전송 대기열 (같은 스트링을 연달아 누르면 한 번에 저장) */
+const pending = new Map(), failed = new Map(); let inflight = 0;
+function queue(id, op, delay){
+  const p = pending.get(id); if (p) clearTimeout(p.timer);
+  pending.set(id, { op, timer: setTimeout(() => flush(id), delay == null ? 600 : delay) });
+  failed.delete(id); cache(); syncUI();
+}
+async function flush(id){
+  const p = pending.get(id); if (!p) return;
+  clearTimeout(p.timer); pending.delete(id); inflight++; syncUI();
+  try{
+    if (p.op === 'delete') await store.post({ action:'delete', id });
+    else { const it = items.find(x => x.id === id); if (it) await store.post({ action:'upsert', item: it }); }
+  }catch(e){
+    failed.set(id, p.op);
+    if (e && e.error === 'PIN') askPin();
+  }
+  inflight--; syncUI();
+}
+function flushAll(){ for (const id of Array.from(pending.keys())) flush(id); }
+function retryFailed(){ for (const [id, op] of Array.from(failed)) queue(id, op, 0); }
+
+function syncUI(){
+  const b = $('#syncBtn'), t = $('#syncText');
+  b.className = 'sync';
+  if (!REMOTE){ b.classList.add('local'); t.textContent = '이 기기'; return; }
+  if (failed.size){ b.classList.add('fail'); t.textContent = '저장 실패 · 다시 시도'; }
+  else if (loading){ b.classList.add('busy'); t.textContent = '불러오는 중'; }
+  else if (pending.size || inflight){ b.classList.add('busy'); t.textContent = '저장 중'; }
+  else t.textContent = '저장됨';
+}
+
+async function load(){
+  if (pending.size || inflight) return;
+  loading = true; syncUI();
+  try{
+    const list = await store.list();
+    if (!pending.size && !inflight){ items = list.map(norm); cache(); }
+  }catch(e){
+    if (e && e.error === 'PIN') askPin();
+    else toast('불러오기 실패 — 인터넷 연결을 확인하세요', '다시 시도', load);
+  }
+  loading = false; syncUI(); render();
+}
+
+/* ---------- 되돌리기 ---------- */
+let undo = null;
+function setUndo(id, before, kind){
+  const same = kind === 'qty' && undo && undo.kind === 'qty' && undo.id === id && Date.now() - undo.t < 6000;
+  if (!same) undo = { id, before, kind };
+  undo.t = Date.now();
+  return undo;
+}
+function doUndo(){
+  if (!undo) return;
+  const { id, before } = undo; undo = null;
+  if (before){ save(Object.assign({}, before)); queue(id, 'upsert', 0); }
+  else { items = items.filter(x => x.id !== id); queue(id, 'delete', 0); }
+  render(); toast('되돌렸습니다');
+}
+
+/* ---------- 데이터 변경 ---------- */
+function save(it){
+  it.updatedAt = new Date().toISOString();
+  const i = items.findIndex(x => x.id === it.id);
+  if (i >= 0) items[i] = it; else items.push(it);
+}
+function bump(id, f, d){
+  const it = items.find(x => x.id === id); if (!it) return;
+  const nv = Math.max(0, it[f] + d); if (nv === it[f]) return;
+  const before = Object.assign({}, it);
+  const u = setUndo(id, before, 'qty');
+  const next = Object.assign({}, it, { [f]: nv }); save(next); queue(id, 'upsert');
+  let msg = `${next.name} ${FIELD[f]} ${u.before[f]} → ${nv}`;
+  if (f === 'rolls' && nv === 0) msg += ' · 롤 재고 소진';
+  render(); toast(msg, '되돌리기', doUndo);
+}
+function openRoll(id){
+  const it = items.find(x => x.id === id); if (!it) return;
+  if (it.rolls <= 0){ toast('남은 롤이 없어 개봉할 수 없습니다'); return; }
+  setUndo(id, Object.assign({}, it), 'roll');
+  const next = Object.assign({}, it, { rolls: it.rolls - 1, inUse: it.inUse + 1 }); save(next); queue(id, 'upsert', 0);
+  let msg = `롤 개봉 · 남은 롤 ${it.rolls} → ${next.rolls}`;
+  if (next.rolls === 0) msg += ' · 롤 재고 소진';
+  render(); toast(msg, '되돌리기', doUndo);
+}
+
+/* ---------- 화면 ---------- */
+function filtered(){
+  const q = ui.q.trim().toLowerCase();
+  const arr = items.filter(it =>
+    (ui.f === 'all' || status(it) === ui.f) &&
+    (!ui.brand || it.brand === ui.brand) &&
+    (!q || `${it.brand} ${it.name} ${it.gauge} ${it.gauge}mm ${it.memo}`.toLowerCase().includes(q)));
+  const rank = { out:0, warn:1, ok:2 };
+  const base = (a, b) => ko(a.brand, b.brand) || ko(a.name, b.name) || gnum(a.gauge) - gnum(b.gauge);
+  const S = {
+    status:(a, b) => rank[status(a)] - rank[status(b)] || base(a, b),
+    brand: base,
+    name:(a, b) => ko(a.name, b.name) || base(a, b),
+    gauge:(a, b) => gnum(a.gauge) - gnum(b.gauge) || base(a, b),
+    rolls:(a, b) => a.rolls - b.rolls || base(a, b),
+    recent:(a, b) => ko(b.updatedAt, a.updatedAt)
+  };
+  return arr.sort(S[ui.sort] || S.status);
+}
+function uniq(key){ return Array.from(new Set(items.map(x => x[key]).filter(Boolean))).sort(key === 'gauge' ? (a, b) => gnum(a) - gnum(b) : ko); }
+
+function render(){
+  const outs = items.filter(x => status(x) === 'out'), warns = items.filter(x => status(x) === 'warn');
+  $('#count').textContent = `총 ${items.length}종`;
+  $('#cAll').textContent = items.length; $('#cOut').textContent = outs.length; $('#cWarn').textContent = warns.length;
+  document.querySelectorAll('.chips [data-f]').forEach(b => b.classList.toggle('on', b.dataset.f === ui.f));
+
+  const ab = $('#alertBar');
+  if (outs.length){
+    ab.innerHTML = `⚠ 롤 재고 소진 ${outs.length}종 <span>${esc(outs.map(x => `${x.name} ${x.gauge}mm`).join(', '))}</span><em>모아보기</em>`;
+    ab.classList.remove('hidden');
+  } else ab.classList.add('hidden');
+
+  const brands = uniq('brand');
+  if (ui.brand && !brands.includes(ui.brand)) ui.brand = '';
+  $('#brandSel').innerHTML = '<option value="">브랜드 전체</option>' + brands.map(b => `<option${b === ui.brand ? ' selected' : ''}>${esc(b)}</option>`).join('');
+  $('#sortSel').value = ui.sort;
+  $('#brandList').innerHTML = brands.map(b => `<option value="${esc(b)}">`).join('');
+  $('#nameList').innerHTML = uniq('name').map(b => `<option value="${esc(b)}">`).join('');
+  $('#gaugeList').innerHTML = uniq('gauge').map(b => `<option value="${esc(b)}">`).join('');
+
+  const list = filtered(), el = $('#list');
+  if (!items.length){
+    el.innerHTML = loading ? '<div class="empty">불러오는 중…</div>'
+      : '<div class="empty"><b>등록된 스트링이 없습니다</b>오른쪽 아래 + 버튼으로 첫 스트링을 추가하세요.</div>';
+    return;
+  }
+  if (!list.length){ el.innerHTML = '<div class="empty"><b>조건에 맞는 스트링이 없습니다</b>검색어나 필터를 바꿔 보세요.</div>'; return; }
+  el.innerHTML = desktop.matches ? tableHTML(list) : cardsHTML(list);
+}
+
+function cardsHTML(list){
+  return '<div class="cards">' + list.map(it => {
+    const s = status(it), open = expanded === it.id;
+    let h = `<article class="card st-${s}${open ? ' open' : ''}" data-id="${esc(it.id)}">
+      <button type="button" class="card-main" data-act="toggle">
+        <div class="l1"><span>${esc(it.brand)}</span>${s !== 'ok' ? `<span class="pill ${s}">${ST[s]}</span>` : ''}</div>
+        <div class="l2"><b>${esc(it.name)}</b><span class="g">${esc(it.gauge)}mm</span></div>
+        <div class="nums"><span>사용 중<b>${it.inUse}</b></span><span class="r">남은 롤<b>${it.rolls}</b></span><span>단품<b>${it.singles}</b></span></div>
+        ${it.memo ? `<div class="memo">${esc(it.memo)}</div>` : ''}
+      </button>`;
+    if (open){
+      h += `<div class="quick">${['inUse', 'rolls', 'singles'].map(f => `
+        <div class="qrow${f === 'rolls' ? ' r' : ''}"><span>${FIELD[f]}</span><div class="ctl">
+          <button type="button" data-act="bump" data-f="${f}" data-d="-1" aria-label="${FIELD[f]} 빼기">−</button>
+          <b class="${it[f] === 0 ? 'zero' : ''}">${it[f]}</b>
+          <button type="button" data-act="bump" data-f="${f}" data-d="1" aria-label="${FIELD[f]} 더하기">+</button></div></div>`).join('')}
+        <div class="qbtns"><button type="button" class="btn-roll" data-act="roll"${it.rolls ? '' : ' disabled'}>롤 개봉</button>
+        <button type="button" class="btn-edit" data-act="edit">전체 수정</button></div></div>`;
+    }
+    return h + '</article>';
+  }).join('') + '</div>';
+}
+
+function tableHTML(list){
+  const cols = [['brand','브랜드',''],['name','스트링 이름',''],['gauge','굵기 (mm)','c'],[null,'사용 중 롤','c'],['rolls','남은 롤','c'],[null,'단품','c'],['status','상태','c'],[null,'','']];
+  const mini = (it, f) => `<span class="mini${f === 'rolls' ? ' r' : ''}"><button type="button" data-act="bump" data-f="${f}" data-d="-1" aria-label="${FIELD[f]} 빼기">−</button><b>${it[f]}</b><button type="button" data-act="bump" data-f="${f}" data-d="1" aria-label="${FIELD[f]} 더하기">+</button></span>`;
+  return `<table class="grid"><thead><tr>${cols.map(([k, l, c]) => `<th class="${c}${k && k === ui.sort ? ' sorted' : ''}"${k ? ` data-sort="${k}"` : ''}>${l}</th>`).join('')}</tr></thead><tbody>` +
+    list.map(it => { const s = status(it); return `<tr class="st-${s}" data-id="${esc(it.id)}">
+      <td>${esc(it.brand)}</td>
+      <td><b>${esc(it.name)}</b>${it.memo ? `<div class="memo">${esc(it.memo)}</div>` : ''}</td>
+      <td class="c">${esc(it.gauge)}</td>
+      <td class="c">${mini(it, 'inUse')}</td><td class="c">${mini(it, 'rolls')}</td><td class="c">${mini(it, 'singles')}</td>
+      <td class="c"><span class="pill ${s}">${ST[s]}</span></td>
+      <td class="tact"><button type="button" class="btn-roll" data-act="roll"${it.rolls ? '' : ' disabled'}>롤 개봉</button><button type="button" class="btn-edit" data-act="edit">수정</button></td>
+    </tr>`; }).join('') + '</tbody></table>';
+}
+
+/* ---------- 입력 · 수정 폼 ---------- */
+const form = $('#form');
+let editing = null;
+function openForm(id){
+  const it = id ? items.find(x => x.id === id) : null;
+  editing = it ? it.id : null;
+  $('#formTitle').textContent = it ? '스트링 수정' : '스트링 추가';
+  $('#delBtn').classList.toggle('hidden', !it);
+  const v = it || { brand: ui.brand || '', name:'', gauge:'', inUse:0, rolls:0, singles:0, memo:'' };
+  ['brand', 'name', 'gauge', 'inUse', 'rolls', 'singles', 'memo'].forEach(k => form.elements[k].value = v[k]);
+  form.querySelectorAll('.err').forEach(e => e.textContent = ''); form.querySelectorAll('.bad').forEach(e => e.classList.remove('bad'));
+  zeroMark(); show('#formWrap');
+  if (!it) setTimeout(() => form.elements[ui.brand ? 'name' : 'brand'].focus(), 60);
+}
+function zeroMark(){ const s = form.querySelector('.stepper.r'); s.classList.toggle('zero', cnt(form.elements.rolls.value) === 0); }
+function fieldErr(name, msg){ form.querySelector(`[data-err="${name}"]`).textContent = msg; form.elements[name].classList.add('bad'); }
+function cleanGauge(v){ return String(v).replace(/,/g, '.').replace(/\s*mm\s*$/i, '').replace(/\s+/g, '').trim(); }
+
+form.addEventListener('click', e => {
+  const b = e.target.closest('.stepper button'); if (!b) return;
+  const inp = b.parentElement.querySelector('input');
+  inp.value = Math.max(0, cnt(inp.value) + parseInt(b.dataset.d, 10)); zeroMark();
+});
+form.elements.rolls.addEventListener('input', zeroMark);
+form.addEventListener('input', e => { if (e.target.classList.contains('bad')){ e.target.classList.remove('bad'); const er = form.querySelector(`[data-err="${e.target.name}"]`); if (er) er.textContent = ''; } });
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  form.querySelectorAll('.err').forEach(x => x.textContent = '');
+  const f = form.elements;
+  const brand = f.brand.value.trim(), name = f.name.value.trim(), gauge = cleanGauge(f.gauge.value);
+  let ok = true;
+  if (!brand){ fieldErr('brand', '브랜드를 입력하세요'); ok = false; }
+  if (!name){ fieldErr('name', '스트링 이름을 입력하세요'); ok = false; }
+  if (!gauge){ fieldErr('gauge', '굵기를 입력하세요'); ok = false; }
+  else if (!/^\d*\.?\d+$/.test(gauge)){ fieldErr('gauge', '숫자로 입력하세요 (예: 1.25)'); ok = false; }
+  else { const n = parseFloat(gauge); if (n < 0.5 || n > 2.5){ fieldErr('gauge', 'mm 단위로 입력하세요 (예: 1.25). 0.5 ~ 2.5 사이만 가능합니다'); ok = false; } }
+  if (!ok){ const bad = form.querySelector('.bad'); if (bad) bad.focus(); return; }
+  const dup = items.find(x => x.id !== editing && ko(x.brand, brand) === 0 && ko(x.name, name) === 0 && parseFloat(x.gauge) === parseFloat(gauge));
+  if (dup && !confirm(`이미 등록된 스트링입니다.\n${dup.brand} ${dup.name} ${dup.gauge}mm\n\n그래도 따로 저장할까요?`)) return;
+  const before = editing ? Object.assign({}, items.find(x => x.id === editing)) : null;
+  const it = norm({ id: editing || uid(), brand, name, gauge, inUse: f.inUse.value, rolls: f.rolls.value, singles: f.singles.value, memo: f.memo.value.trim() });
+  save(it); queue(it.id, 'upsert', 0); setUndo(it.id, before, 'form');
+  hide('#formWrap'); expanded = desktop.matches ? null : it.id; render();
+  toast(before ? '수정했습니다' : `${it.name} ${it.gauge}mm 추가했습니다`, '되돌리기', doUndo);
+});
+$('#delBtn').addEventListener('click', () => {
+  const it = items.find(x => x.id === editing); if (!it) return;
+  if (!confirm(`${it.brand} ${it.name} ${it.gauge}mm 를 삭제할까요?`)) return;
+  setUndo(it.id, Object.assign({}, it), 'del');
+  items = items.filter(x => x.id !== it.id); queue(it.id, 'delete', 0);
+  hide('#formWrap'); expanded = null; render(); toast('삭제했습니다', '되돌리기', doUndo);
+});
+
+/* ---------- 공통 ---------- */
+function show(s){ $(s).classList.remove('hidden'); }
+function hide(s){ $(s).classList.add('hidden'); }
+let toastTimer;
+function toast(msg, label, fn){
+  $('#toastMsg').textContent = msg;
+  const b = $('#toastBtn'); b.textContent = label || ''; b.classList.toggle('hidden', !label); b.onclick = fn ? () => { hide('#toast'); fn(); } : null;
+  show('#toast'); clearTimeout(toastTimer); toastTimer = setTimeout(() => hide('#toast'), label ? 5000 : 2500);
+}
+function askPin(){ if (!$('#pinWrap').classList.contains('hidden')) return; $('#pinErr').textContent = lsGet(K.pin, '') ? 'PIN이 맞지 않습니다' : ''; $('#pinInput').value = ''; show('#pinWrap'); setTimeout(() => $('#pinInput').focus(), 60); }
+
+$('#pinForm').addEventListener('submit', e => { e.preventDefault(); lsSet(K.pin, $('#pinInput').value.trim()); hide('#pinWrap'); if (failed.size) retryFailed(); load(); });
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('.overlay').classList.add('hidden')));
+document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o && o.id !== 'pinWrap') o.classList.add('hidden'); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') ['#formWrap', '#setWrap'].forEach(hide); });
+
+$('#list').addEventListener('click', e => {
+  const th = e.target.closest('th[data-sort]');
+  if (th){ ui.sort = th.dataset.sort; lsSet(K.sort, ui.sort); render(); return; }
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const id = a.closest('[data-id]').dataset.id;
+  switch (a.dataset.act){
+    case 'toggle': expanded = expanded === id ? null : id; render(); break;
+    case 'bump': bump(id, a.dataset.f, parseInt(a.dataset.d, 10)); break;
+    case 'roll': openRoll(id); break;
+    case 'edit': openForm(id); break;
+  }
+});
+document.querySelectorAll('.chips [data-f]').forEach(b => b.addEventListener('click', () => { ui.f = b.dataset.f; render(); }));
+$('#alertBar').addEventListener('click', () => { ui.f = 'out'; ui.brand = ''; ui.q = ''; $('#q').value = ''; render(); window.scrollTo({ top:0, behavior:'smooth' }); });
+$('#brandSel').addEventListener('change', e => { ui.brand = e.target.value; render(); });
+$('#sortSel').addEventListener('change', e => { ui.sort = e.target.value; lsSet(K.sort, ui.sort); render(); });
+$('#q').addEventListener('input', e => { ui.q = e.target.value; render(); });
+$('#fab').addEventListener('click', () => openForm(null));
+$('#refreshBtn').addEventListener('click', () => { if (pending.size || inflight){ toast('저장이 끝난 뒤 새로고침됩니다'); flushAll(); return; } load(); });
+$('#syncBtn').addEventListener('click', () => { if (failed.size) retryFailed(); });
+$('#settingsBtn').addEventListener('click', () => {
+  $('#warnInput').value = warn;
+  $('#connInfo').textContent = REMOTE ? '구글 시트에 연결되어 있습니다. 모든 기기에서 같은 재고가 보입니다.' : '체험 모드 — 이 기기의 브라우저에만 저장됩니다. config.js에 구글 시트 주소를 넣으면 연결됩니다.';
+  $('#pinRow').classList.toggle('hidden', !REMOTE);
+  show('#setWrap');
+});
+$('#warnInput').addEventListener('input', e => { warn = cnt(e.target.value); lsSet(K.warn, warn); render(); });
+$('#pinBtn').addEventListener('click', () => { hide('#setWrap'); lsSet(K.pin, ''); askPin(); });
+$('#csvBtn').addEventListener('click', () => {
+  const head = ['브랜드', '스트링 이름', '굵기(mm)', '사용 중 롤', '남은 롤', '단품', '상태', '메모', '수정 시각'];
+  const q = v => `"${String(v).replace(/"/g, '""')}"`;
+  const rows = items.slice().sort((a, b) => ko(a.brand, b.brand) || ko(a.name, b.name) || gnum(a.gauge) - gnum(b.gauge));
+  const csv = [head].concat(rows.map(it => [it.brand, it.name, `="${it.gauge}"`, it.inUse, it.rolls, it.singles, ST[status(it)], it.memo, it.updatedAt.replace('T', ' ').slice(0, 16)]))
+    .map(r => r.map((v, i) => i === 2 && r !== head ? v : q(v)).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type:'text/csv;charset=utf-8' }));
+  a.download = `스트링재고_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+desktop.addEventListener ? desktop.addEventListener('change', render) : desktop.addListener(render);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAll(); else if (REMOTE) load(); });
+window.addEventListener('pagehide', flushAll);
+window.addEventListener('beforeunload', e => { if (REMOTE && (pending.size || inflight)){ flushAll(); e.preventDefault(); e.returnValue = ''; } });
+
+/* ---------- 시작 ---------- */
+$('#modeBar').classList.toggle('hidden', REMOTE);
+if (REMOTE){ const c = lsGet(K.cache, null); if (Array.isArray(c)) items = c.map(norm); }
+else items = lsGet(K.items, []).map(norm);
+syncUI(); render();
+if (REMOTE) load();
+})();
+</script>
+</body>
+</html>
